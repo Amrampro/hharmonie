@@ -499,7 +499,7 @@ export function CheckoutPage() {
                         placeholder="Code postal"
                         style={inputStyle()}
                       /></label>
-                      <label>Ville{shippingMethod === "home_delivery" ? " *" : " (point relais)"}<input required={shippingMethod === "home_delivery"} readOnly={shippingMethod === "mondial_relay"}
+                      <label>Ville{shippingMethod === "home_delivery" ? " *" : " (point relais)"}<input required={shippingMethod === "home_delivery"}
                         value={addr.city}
                         onChange={(e) =>
                           setAddr((s) => ({ ...s, city: e.target.value }))
@@ -507,6 +507,14 @@ export function CheckoutPage() {
                         placeholder="Ville"
                         style={inputStyle()}
                       /></label>
+                      {/* <label>Ville{shippingMethod === "home_delivery" ? " *" : " (point relais)"}<input required={shippingMethod === "home_delivery"} readOnly={shippingMethod === "mondial_relay"}
+                        value={addr.city}
+                        onChange={(e) =>
+                          setAddr((s) => ({ ...s, city: e.target.value }))
+                        }
+                        placeholder="Ville"
+                        style={inputStyle()}
+                      /></label> */}
                       <label>Pays *<select required
                         value={(addr.country || "BE").toUpperCase()}
                         onChange={(e) =>

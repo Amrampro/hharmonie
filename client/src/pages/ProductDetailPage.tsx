@@ -354,7 +354,7 @@ export default function ProductDetailPage() {
         }}
       >
         <div style={{ maxWidth: theme.container.maxWidth, margin: "0 auto" }}>
-          <button
+          {/* <button
             onClick={() => navigate("/shop")}
             style={{
               display: "flex",
@@ -371,7 +371,7 @@ export default function ProductDetailPage() {
           >
             <ArrowLeft size={20} />
             Retour à la boutique
-          </button>
+          </button> */}
 
           <div
             style={{
