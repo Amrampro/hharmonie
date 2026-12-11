@@ -132,7 +132,7 @@ export async function appointmentConfirmation(req, res) {
   try {
     res.setHeader("Cache-Control", "no-store");
     const appointment = await readConfirmation(req.params.token);
-    if (appointment.appointment_number && !appointment.confirmation_sent_at) {
+    if (appointment.appointment_number) {
       try { await sendAppointmentConfirmation(appointment.appointment_number); } catch { console.error("Appointment confirmation email unavailable"); }
     }
     res.json({ appointment: await readConfirmation(req.params.token) });

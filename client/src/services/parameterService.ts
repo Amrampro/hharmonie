@@ -9,6 +9,16 @@ export type Parameters = {
 
   promotional_text: string | null;
 
+  approach_title: string | null;
+  approach_intro: string | null;
+  approach_description: string | null;
+  approach_phyto_title: string | null;
+  approach_phyto_text: string | null;
+  approach_gemmo_title: string | null;
+  approach_gemmo_text: string | null;
+  approach_nutri_title: string | null;
+  approach_nutri_text: string | null;
+  approach_note: string | null;
   home_text: string | null;
   story: string | null;
   mission: string | null;
@@ -40,6 +50,16 @@ export type UpsertParametersPayload = Partial<
   Pick<
     Parameters,
     | "promotional_text"
+    | "approach_title"
+    | "approach_intro"
+    | "approach_description"
+    | "approach_phyto_title"
+    | "approach_phyto_text"
+    | "approach_gemmo_title"
+    | "approach_gemmo_text"
+    | "approach_nutri_title"
+    | "approach_nutri_text"
+    | "approach_note"
     | "home_text"
     | "story"
     | "mission"

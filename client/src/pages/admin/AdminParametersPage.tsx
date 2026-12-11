@@ -2,7 +2,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { parameterService } from "../../services/parameterService";
 
-type FormState = {
+import { approachDefaults, approachKeys, approachLabels } from "../../config/approachContent";
+import { useSiteParams } from "../../contexts/SiteParamsContext";
+
+type FormState = typeof approachDefaults & {
   promotional_text: string;
 
   home_text: string;
@@ -30,6 +33,7 @@ type FormState = {
 };
 
 const emptyForm = (): FormState => ({
+  ...approachDefaults,
   promotional_text: "",
 
   home_text: "",
@@ -71,6 +75,7 @@ function isEmail(v: string) {
 }
 
 export default function AdminParametersPage() {
+  const { refresh } = useSiteParams();
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +104,17 @@ export default function AdminParametersPage() {
       }
 
       setForm({
+        approach_title: parameters.approach_title ?? approachDefaults.approach_title,
+        approach_intro: parameters.approach_intro ?? approachDefaults.approach_intro,
+        approach_description: parameters.approach_description ?? approachDefaults.approach_description,
+        approach_phyto_title: parameters.approach_phyto_title ?? approachDefaults.approach_phyto_title,
+        approach_phyto_text: parameters.approach_phyto_text ?? approachDefaults.approach_phyto_text,
+        approach_gemmo_title: parameters.approach_gemmo_title ?? approachDefaults.approach_gemmo_title,
+        approach_gemmo_text: parameters.approach_gemmo_text ?? approachDefaults.approach_gemmo_text,
+        approach_nutri_title: parameters.approach_nutri_title ?? approachDefaults.approach_nutri_title,
+        approach_nutri_text: parameters.approach_nutri_text ?? approachDefaults.approach_nutri_text,
+        approach_note: parameters.approach_note ?? approachDefaults.approach_note,
+
         promotional_text: toText((parameters as any).promotional_text),
 
         home_text: toText((parameters as any).home_text),
@@ -170,6 +186,17 @@ export default function AdminParametersPage() {
     setBusy(true);
     try {
       await parameterService.upsert({
+        approach_title: form.approach_title.trim(),
+        approach_intro: form.approach_intro.trim(),
+        approach_description: form.approach_description.trim(),
+        approach_phyto_title: form.approach_phyto_title.trim(),
+        approach_phyto_text: form.approach_phyto_text.trim(),
+        approach_gemmo_title: form.approach_gemmo_title.trim(),
+        approach_gemmo_text: form.approach_gemmo_text.trim(),
+        approach_nutri_title: form.approach_nutri_title.trim(),
+        approach_nutri_text: form.approach_nutri_text.trim(),
+        approach_note: form.approach_note.trim(),
+
         promotional_text: toNull(form.promotional_text),
 
         home_text: toNull(form.home_text),
@@ -196,8 +223,9 @@ export default function AdminParametersPage() {
         logo_footer: toNull(form.logo_footer),
       });
 
-      setSuccess("Saved successfully ✅");
       await load();
+      await refresh();
+      setSuccess("Paramètres enregistrés.");
     } catch (e: any) {
       setError(e?.message || "Save failed");
     } finally {
@@ -340,6 +368,19 @@ export default function AdminParametersPage() {
               disabled={busy || somethingUploading}
             />
           </Field>
+        </Section>
+
+        <Section title="Notre approche">
+          <p className="text-sm text-slate-500">Personnalisez le titre, les paragraphes et les trois blocs affichés sur la page Notre approche.</p>
+          {approachKeys.map(key => (
+            <label key={key} className="block space-y-2">
+              <span className="text-sm font-medium">{approachLabels[key]}</span>
+              <textarea value={form[key]} onChange={e => setForm(f => ({ ...f, [key]: e.target.value }))}
+                rows={key.endsWith("title") ? 2 : 4} maxLength={10000}
+                className="w-full px-3 py-2 rounded-lg border focus:outline-none focus:ring-2 focus:ring-black/20"
+                disabled={busy || somethingUploading} />
+            </label>
+          ))}
         </Section>
 
         <Section title="Logos">

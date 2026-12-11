@@ -328,6 +328,17 @@ CREATE TABLE faqs (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE parameters (
+  approach_title TEXT DEFAULT NULL,
+  approach_intro TEXT DEFAULT NULL,
+  approach_description TEXT DEFAULT NULL,
+  approach_phyto_title TEXT DEFAULT NULL,
+  approach_phyto_text TEXT DEFAULT NULL,
+  approach_gemmo_title TEXT DEFAULT NULL,
+  approach_gemmo_text TEXT DEFAULT NULL,
+  approach_nutri_title TEXT DEFAULT NULL,
+  approach_nutri_text TEXT DEFAULT NULL,
+  approach_note TEXT DEFAULT NULL,
+
   whatsapp_after_purchase_link VARCHAR(1000) DEFAULT NULL,
   all_products_image VARCHAR(1000) DEFAULT NULL,
   tiktok_link VARCHAR(1000) DEFAULT NULL,
@@ -449,6 +460,8 @@ CREATE TABLE appointments (
   platform_preference ENUM('default','whatsapp','google_meet','zoom') NOT NULL DEFAULT 'default',
   meeting_url VARCHAR(1000) DEFAULT NULL,
   confirmation_token CHAR(64) DEFAULT NULL UNIQUE,
+  admin_notification_sent_at DATETIME DEFAULT NULL,
+  admin_notification_started_at DATETIME DEFAULT NULL,
   confirmation_sent_at DATETIME DEFAULT NULL,
   confirmation_send_started_at DATETIME DEFAULT NULL,
 

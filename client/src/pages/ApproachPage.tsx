@@ -1,25 +1,29 @@
 import { Heart, Leaf, Pill, Sprout } from "lucide-react";
+import { useSiteParams } from "../contexts/SiteParamsContext";
+import { approachDefaults, type ApproachKey } from "../config/approachContent";
 import { theme } from "../config/theme";
 
 const pillars = [
   {
     icon: Leaf,
-    title: "1. Phytothérapie",
-    text: "Nous utilisons les bienfaits des plantes, notamment à travers nos tisanes, sélectionnées et formulées selon des besoins spécifiques.",
+    title: "approach_phyto_title" as ApproachKey,
+    text: "approach_phyto_text" as ApproachKey,
   },
   {
     icon: Sprout,
-    title: "2. Gemmothérapie",
-    text: "Elle utilise des macérats issus de bourgeons et de jeunes pousses. Ils sont sélectionnés pour compléter l'accompagnement selon les besoins de chaque profil.",
+    title: "approach_gemmo_title" as ApproachKey,
+    text: "approach_gemmo_text" as ApproachKey,
   },
   {
     icon: Pill,
-    title: "3. Nutrithérapie",
-    text: "Elle repose sur une sélection ciblée de vitamines, minéraux, acides gras et antioxydants afin de compléter les apports nutritionnels et soutenir le fonctionnement normal de l'organisme.",
+    title: "approach_nutri_title" as ApproachKey,
+    text: "approach_nutri_text" as ApproachKey,
   },
 ];
 
 export function ApproachPage() {
+  const { parameters } = useSiteParams();
+  const content = (key: ApproachKey) => parameters?.[key] ?? approachDefaults[key];
   return (
     <div>
       {/* <section className="hh-approach-hero">
@@ -37,29 +41,25 @@ export function ApproachPage() {
 
       <section className="hh-section">
         <div className="hh-section-heading">
-          <h2>Comment sont composés nos packs ?</h2>
-          <p>
-            Chez <b>Hormone & Harmonie,</b> nos packs reposent sur <b>3 piliers de la naturopathie : la phytothérapie, la gemmothérapie et la nutrithérapie.</b>
-          </p>
-          <p>Parce que deux personnes ayant la même problématique n'ont pas forcément les mêmes besoins, nous sélectionnons et associons ces différentes approches en tenant compte <b>du profil, des besoins, des symptômes dominants et du projet de grossesse lorsqu'il existe.</b></p>
+          <h2>{content("approach_title")}</h2>
+          <p className="whitespace-pre-line">{content("approach_intro")}</p>
+          <p className="whitespace-pre-line">{content("approach_description")}</p>
         </div>
         <div className="hh-pillar-grid">
           {pillars.map((pillar, index) => (
             <article key={pillar.title} className={`hh-botanical-card hh-botanical-${index}`}>
               <svg className="hh-botanical-branch" viewBox="0 0 120 260" aria-hidden="true"><path d="M15 270 Q85 150 65 8" /><path d="M52 190 Q5 173 14 144 Q40 142 52 190 M62 156 Q110 133 102 106 Q75 116 62 156 M66 114 Q27 90 35 65 Q59 78 66 114 M67 72 Q91 49 79 20 Q62 36 67 72 M38 226 Q87 211 97 178 Q64 177 38 226" /></svg>
               <span className="hh-pillar-icon"><pillar.icon size={32} /></span>
-              <h3>{pillar.title}</h3>
+              <h3>{content(pillar.title)}</h3>
               <div className="hh-pillar-ornament" aria-hidden="true">✿</div>
-              <p>{pillar.text}</p>
+              <p className="whitespace-pre-line">{content(pillar.text)}</p>
               <span className="hh-botanical-accent" aria-hidden="true">{index === 0 ? "✺" : index === 1 ? "❧" : "◒"}</span>
             </article>
           ))}
         </div>
         <div className="hh-soft-note">
           <Heart size={24} />
-          <span>
-            Notre objectif : associer ces trois piliers de façon cohérente afin de proposer un accompagnement global et adapté à chaque profil.
-          </span>
+          <span className="whitespace-pre-line">{content("approach_note")}</span>
         </div>
       </section>
 

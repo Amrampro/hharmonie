@@ -32,10 +32,21 @@ export async function readConfirmation(token) {
   return appointment;
 }
 export async function sendAppointmentConfirmation(number) {
-  const [record] = await query("SELECT id, confirmation_token, confirmation_sent_at, payment_status FROM appointments WHERE appointment_number = ?", [number]);
-  if (!record || !record.confirmation_token || record.confirmation_sent_at || !["paid", "free"].includes(record.payment_status)) return;
-  const claim = await query(`UPDATE appointments SET confirmation_send_started_at = NOW() WHERE id = ? AND confirmation_sent_at IS NULL
-    AND (confirmation_send_started_at IS NULL OR confirmation_send_started_at < DATE_SUB(NOW(), INTERVAL 10 MINUTE))`, [record.id]);
+  // Each recipient has its own delivery marker: retrying one never resends the other.
+  const results = await Promise.allSettled([
+    deliverAppointmentConfirmation(number, false),
+    ...(process.env.SMTP_USER ? [deliverAppointmentConfirmation(number, true)] : []),
+  ]);
+  const failed = results.find(result => result.status === "rejected");
+  if (failed) throw failed.reason;
+}
+async function deliverAppointmentConfirmation(number, admin) {
+  const sentColumn = admin ? "admin_notification_sent_at" : "confirmation_sent_at";
+  const startedColumn = admin ? "admin_notification_started_at" : "confirmation_send_started_at";
+  const [record] = await query(`SELECT id, confirmation_token, ${sentColumn} AS sent_at, payment_status FROM appointments WHERE appointment_number = ?`, [number]);
+  if (!record || !record.confirmation_token || record.sent_at || !["paid", "free"].includes(record.payment_status)) return;
+  const claim = await query(`UPDATE appointments SET ${startedColumn} = NOW() WHERE id = ? AND ${sentColumn} IS NULL
+    AND (${startedColumn} IS NULL OR ${startedColumn} < DATE_SUB(NOW(), INTERVAL 10 MINUTE))`, [record.id]);
   if (!claim.affectedRows) return;
   try {
     const a = await readConfirmation(record.confirmation_token);
@@ -56,17 +67,19 @@ export async function sendAppointmentConfirmation(number) {
       ["Lien de réunion prévu", a.meeting_url || "Le lien ou les modalités vous seront communiqués par notre équipe."],
     ];
     const preference = a.platform_preference !== "default" ? "Votre préférence a été transmise à notre équipe. Le lien prévu reste valable tant qu’un nouveau lien ne vous a pas été communiqué." : "";
-    const url = confirmationUrl(record.confirmation_token);
+    const url = admin ? `${publicSiteUrl()}/admin/appointments` : confirmationUrl(record.confirmation_token);
+    const heading = admin ? "Une nouvelle consultation a été réservée et confirmée." : "Merci, votre consultation est confirmée !";
+    const linkLabel = admin ? "Consulter les réservations" : "Voir ma réservation";
     const footer = [name, company?.email, company?.phone, company?.address, company?.enterprise_number].filter(Boolean).join(" · ");
     await mailer.sendMail({
-      from: { name, address: from }, replyTo: company?.email || from, to: a.email,
-      subject: `Confirmation de réservation — ${a.service_name} — ${name}`,
-      text: `Merci, votre consultation est confirmée.\n${details.map(([label, value]) => `${label} : ${value}`).join("\n")}\n${preference}\nVoir ma réservation : ${url}\n${footer}`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#40332e;padding:24px;background:#faf7f3"><h1>${escape(name)}</h1><h2>Merci, votre consultation est confirmée !</h2>${details.map(([label, value]) => `<p><strong>${escape(label)} :</strong> ${escape(value)}</p>`).join("")}${a.meeting_url ? `<p><a href="${escape(a.meeting_url)}">Accéder à la réunion</a></p>` : ""}<p>${escape(preference)}</p><p><a href="${escape(url)}" style="display:inline-block;padding:16px;background:#a97889;color:white;border-radius:8px">Voir ma réservation</a></p><hr><p>${escape(footer)}</p></div>`,
+      from: { name, address: from }, replyTo: company?.email || from, to: admin ? process.env.SMTP_USER : a.email,
+      subject: `${admin ? "Nouvelle consultation confirmée" : "Confirmation de réservation"} — ${a.service_name} — ${name}`,
+      text: `${heading}\n${details.map(([label, value]) => `${label} : ${value}`).join("\n")}\n${admin ? "" : preference}\n${linkLabel} : ${url}\n${footer}`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:640px;margin:auto;color:#40332e;padding:24px;background:#faf7f3"><h1>${escape(name)}</h1><h2>${escape(heading)}</h2>${details.map(([label, value]) => `<p><strong>${escape(label)} :</strong> ${escape(value)}</p>`).join("")}${a.meeting_url ? `<p><a href="${escape(a.meeting_url)}">Accéder à la réunion</a></p>` : ""}<p>${escape(admin ? "" : preference)}</p><p><a href="${escape(url)}" style="display:inline-block;padding:16px;background:#a97889;color:white;border-radius:8px">${escape(linkLabel)}</a></p><hr><p>${escape(footer)}</p></div>`,
     });
-    await query("UPDATE appointments SET confirmation_sent_at = NOW(), confirmation_send_started_at = NULL WHERE id = ?", [record.id]);
+    await query(`UPDATE appointments SET ${sentColumn} = NOW(), ${startedColumn} = NULL WHERE id = ?`, [record.id]);
   } catch (error) {
-    await query("UPDATE appointments SET confirmation_send_started_at = NULL WHERE id = ? AND confirmation_sent_at IS NULL", [record.id]);
+    await query(`UPDATE appointments SET ${startedColumn} = NULL WHERE id = ? AND ${sentColumn} IS NULL`, [record.id]);
     throw error;
   }
 }

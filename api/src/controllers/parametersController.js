@@ -52,56 +52,21 @@ export const upsertParameters = async (req, res) => {
       logo_footer: req.body?.logo_footer ?? null,
     };
 
+    // Only these explicit content fields may become SQL column names.
+    for (const key of ["approach_title", "approach_intro", "approach_description", "approach_phyto_title", "approach_phyto_text", "approach_gemmo_title", "approach_gemmo_text", "approach_nutri_title", "approach_nutri_text", "approach_note"]) {
+      if (!Object.hasOwn(req.body || {}, key)) continue;
+      const value = req.body[key];
+      if (value !== null && (typeof value !== "string" || value.length > 10000)) {
+        return res.status(400).json({ error: "Les textes de Notre approche doivent contenir au maximum 10 000 caractères." });
+      }
+      payload[key] = value === null ? null : value.trim();
+    }
+    const columns = Object.keys(payload);
+
     if (rows[0]) {
       const id = rows[0].id;
 
-      await query(
-        `
-        UPDATE parameters SET
-          promotional_text = ?,
-          home_text = ?,
-          story = ?,
-          mission = ?,
-          vision = ?,
-          expertise = ?,
-          name = ?,
-          email = ?,
-          address = ?,
-          phone = ?,
-          enterprise_number = ?,
-          facebook_link = ?,
-          instagram_link = ?,
-          tiktok_link = ?,
-          twitter_link = ?,
-          whatsapp_link = ?,
-          whatsapp_after_purchase_link = ?,
-          logo_navbar = ?,
-          logo_footer = ?
-        WHERE id = ?
-        `,
-        [
-          payload.promotional_text,
-          payload.home_text,
-          payload.story,
-          payload.mission,
-          payload.vision,
-          payload.expertise,
-          payload.name,
-          payload.email,
-          payload.address,
-          payload.phone,
-          payload.enterprise_number,
-          payload.facebook_link,
-          payload.instagram_link,
-          payload.tiktok_link,
-          payload.twitter_link,
-          payload.whatsapp_link,
-          payload.whatsapp_after_purchase_link,
-          payload.logo_navbar,
-          payload.logo_footer,
-          id,
-        ]
-      );
+      await query(`UPDATE parameters SET ${columns.map(key => `${key} = ?`).join(", ")} WHERE id = ?`, [...Object.values(payload), id]);
 
       const [updated] = await query("SELECT * FROM parameters WHERE id = ?", [
         id,
@@ -113,37 +78,7 @@ export const upsertParameters = async (req, res) => {
     const idRows = await query("SELECT UUID() AS id");
     const id = idRows[0].id;
 
-    await query(
-      `
-      INSERT INTO parameters
-        (id, promotional_text, home_text, story, mission, vision, expertise, name, email, address, phone, enterprise_number,
-         facebook_link, instagram_link, tiktok_link, twitter_link, whatsapp_link, whatsapp_after_purchase_link,
-         logo_navbar, logo_footer)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `,
-      [
-        id,
-        payload.promotional_text,
-        payload.home_text,
-        payload.story,
-        payload.mission,
-        payload.vision,
-        payload.expertise,
-        payload.name,
-        payload.email,
-        payload.address,
-        payload.phone,
-        payload.enterprise_number,
-        payload.facebook_link,
-        payload.instagram_link,
-          payload.tiktok_link,
-        payload.twitter_link,
-        payload.whatsapp_link,
-        payload.whatsapp_after_purchase_link,
-        payload.logo_navbar,
-        payload.logo_footer,
-      ]
-    );
+    await query(`INSERT INTO parameters (id, ${columns.join(", ")}) VALUES (?, ${columns.map(() => "?").join(", ")})`, [id, ...Object.values(payload)]);
 
     const [created] = await query("SELECT * FROM parameters WHERE id = ?", [
       id,
